@@ -31,6 +31,8 @@ class XAuthConnect extends AbstractProvider
 
     public ?string $jwksUrl = null;
 
+    protected ?string $nonce = null;
+
     /**
      * @var array<string, mixed>
      */
@@ -244,7 +246,48 @@ class XAuthConnect extends AbstractProvider
             throw new \InvalidArgumentException("The 'issuer' option is required to validate the ID token.");
         }
 
-        return $issuer;
+        return rtrim($issuer, '/');
+    }
+
+    /**
+     * Returns the nonce generated or supplied for the last authorization URL.
+     *
+     * @return string|null The nonce value, or null if none was set.
+     */
+    public function getNonce() : ?string
+    {
+        return $this->nonce;
+    }
+
+    /**
+     * Builds authorization parameters, automatically generating an OIDC nonce
+     * whenever the 'openid' scope is requested.
+     *
+     * @param  array<string, mixed> $options Authorization URL options.
+     * @return array<string, mixed> The authorization query parameters.
+     */
+    protected function getAuthorizationParameters(array $options) : array
+    {
+        /** @var array<string, mixed> $params */
+        $params = parent::getAuthorizationParameters($options);
+        $scope = is_string($params['scope'] ?? null) ? $params['scope'] : '';
+        $scopes = '' === $scope ? [] : explode(' ', $scope);
+
+        if (in_array('openid', $scopes, true)) {
+            $providedNonce = $options['nonce'] ?? null;
+            $this->nonce = (is_string($providedNonce) && '' !== $providedNonce)
+                ? $providedNonce
+                : bin2hex(random_bytes(16));
+            $params['nonce'] = $this->nonce;
+        } else {
+            $providedNonce = $options['nonce'] ?? null;
+            $this->nonce = (is_string($providedNonce) && '' !== $providedNonce) ? $providedNonce : null;
+            if (null !== $this->nonce) {
+                $params['nonce'] = $this->nonce;
+            }
+        }
+
+        return $params;
     }
 
     /**
@@ -353,7 +396,7 @@ class XAuthConnect extends AbstractProvider
      */
     protected function getDefaultScopes() : array
     {
-        return ['openid', 'profile:nickname', 'profile:uuid'];
+        return ['openid', 'profile'];
     }
 
     /**
