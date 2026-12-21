@@ -31,7 +31,7 @@ class XAuthConnectUser implements ResourceOwnerInterface
      */
     public function getId() : ?string
     {
-        $id = $this->response['sub'] ?? $this->response['profile:uuid'] ?? null;
+        $id = $this->response['sub'] ?? null;
 
         return is_scalar($id) ? (string) $id : null;
     }
@@ -43,9 +43,24 @@ class XAuthConnectUser implements ResourceOwnerInterface
      */
     public function getNickname() : ?string
     {
-        $nickname = $this->response['nickname'] ?? $this->response['profile:nickname'] ?? null;
+        $nickname = $this->response['preferred_username']
+            ?? $this->response['name']
+            ?? $this->response['nickname']
+            ?? $this->response['sub']
+            ?? null;
 
         return is_scalar($nickname) ? (string) $nickname : null;
+    }
+
+    /**
+     * Gets a single claim or dynamically resolved custom scope value.
+     *
+     * @param  string $scope The claim or scope name (e.g. 'economy:balance').
+     * @return mixed  The scope value, or null if not present.
+     */
+    public function getScope(string $scope) : mixed
+    {
+        return $this->response[$scope] ?? null;
     }
 
     /**
