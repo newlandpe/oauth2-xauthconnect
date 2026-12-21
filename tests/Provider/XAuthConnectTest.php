@@ -6,6 +6,8 @@ use ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider\XAuthConnect;
 use Firebase\JWT\JWT;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Token\AccessToken;
@@ -59,7 +61,19 @@ class XAuthConnectTest extends TestCase
         $this->assertArrayHasKey('state', $query);
         $this->assertArrayHasKey('scope', $query);
         $this->assertArrayHasKey('response_type', $query);
+        $this->assertArrayHasKey('nonce', $query);
         $this->assertNotNull($this->provider->getState());
+        $this->assertSame($query['nonce'], $this->provider->getNonce());
+    }
+
+    public function testAuthorizationUrlWithoutOpenidOmitsNonce()
+    {
+        $url = $this->provider->getAuthorizationUrl(['scope' => ['profile']]);
+        $uri = parse_url($url);
+        parse_str($uri['query'], $query);
+
+        $this->assertArrayNotHasKey('nonce', $query);
+        $this->assertNull($this->provider->getNonce());
     }
 
     public function testGetBaseAccessTokenUrl()
@@ -79,7 +93,7 @@ class XAuthConnectTest extends TestCase
     {
         $reflection = new \ReflectionClass($this->provider);
         $method = $reflection->getMethod('getDefaultScopes');
-        $this->assertEquals(['openid', 'profile:nickname', 'profile:uuid'], $method->invoke($this->provider));
+        $this->assertEquals(['openid', 'profile'], $method->invoke($this->provider));
     }
 
     public function testGetScopeSeparator()
@@ -125,11 +139,14 @@ class XAuthConnectTest extends TestCase
 
     public function testGetResourceOwner()
     {
+        $payload = [
+            'sub' => 'demo',
+            'preferred_username' => 'demo',
+            'name' => 'demo',
+            'economy:balance' => 1500.5,
+        ];
         $mock = new MockHandler([
-            new Response(200, ['Content-Type' => 'application/json'], json_encode([
-                'sub' => '12345',
-                'nickname' => 'test_user'
-            ]))
+            new Response(200, ['Content-Type' => 'application/json'], json_encode($payload))
         ]);
 
         $client = new HttpClient(['handler' => $mock]);
@@ -138,12 +155,11 @@ class XAuthConnectTest extends TestCase
         $token = new AccessToken(['access_token' => 'test_token']);
         $user = $this->provider->getResourceOwner($token);
 
-        $this->assertEquals('12345', $user->getId());
-        $this->assertEquals('test_user', $user->getNickname());
-        $this->assertEquals([
-            'sub' => '12345',
-            'nickname' => 'test_user'
-        ], $user->toArray());
+        $this->assertEquals('demo', $user->getId());
+        $this->assertEquals('demo', $user->getNickname());
+        $this->assertEquals(1500.5, $user->getScope('economy:balance'));
+        $this->assertNull($user->getScope('missing'));
+        $this->assertEquals($payload, $user->toArray());
     }
 
     public function testConstructorThrowsExceptionForMissingOption()
@@ -269,29 +285,40 @@ class XAuthConnectTest extends TestCase
 
     public function testIntrospectToken()
     {
+        $history = [];
         $mock = new MockHandler([
             new Response(200, ['Content-Type' => 'application/json'], json_encode(['active' => true, 'scope' => 'openid']))
         ]);
-        $client = new HttpClient(['handler' => $mock]);
+        $stack = HandlerStack::create($mock);
+        $stack->push(Middleware::history($history));
+        $client = new HttpClient(['handler' => $stack]);
         $this->provider->setHttpClient($client);
 
         $result = $this->provider->introspectToken('test-token');
 
         $this->assertTrue($result['active']);
         $this->assertEquals('openid', $result['scope']);
+        $this->assertCount(1, $history);
+        $this->assertSame('application/x-www-form-urlencoded', $history[0]['request']->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('token=test-token', (string) $history[0]['request']->getBody());
     }
 
     public function testRevokeToken()
     {
+        $history = [];
         $mock = new MockHandler([
             new Response(200)
         ]);
-        $client = new HttpClient(['handler' => $mock]);
+        $stack = HandlerStack::create($mock);
+        $stack->push(Middleware::history($history));
+        $client = new HttpClient(['handler' => $stack]);
         $this->provider->setHttpClient($client);
 
         // No exception should be thrown
         $this->provider->revokeToken('test-token');
-        $this->assertTrue(true);
+        $this->assertCount(1, $history);
+        $this->assertSame('application/x-www-form-urlencoded', $history[0]['request']->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('token=test-token', (string) $history[0]['request']->getBody());
     }
 
     public function testRequireUrlThrowsExceptionWhenEndpointIsNull()
