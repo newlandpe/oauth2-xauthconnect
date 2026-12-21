@@ -73,7 +73,7 @@ class XAuthConnect extends AbstractProvider
 
         foreach ($urlOptions as $option) {
             if (empty($this->{$option})) {
-                throw new \InvalidArgumentException("The '{$option}' option is required or must be discoverable from the 'issuer' URL.");
+                throw new \InvalidArgumentException(sprintf("The '%s' option is required or must be discoverable from the 'issuer' URL.", $option));
             }
         }
     }
@@ -135,7 +135,7 @@ class XAuthConnect extends AbstractProvider
     private static function requireUrl(?string $url, string $name) : string
     {
         if (null === $url) {
-            throw new \RuntimeException("The '{$name}' endpoint is not configured.");
+            throw new \RuntimeException(sprintf("The '%s' endpoint is not configured.", $name));
         }
 
         return $url;
@@ -309,7 +309,8 @@ class XAuthConnect extends AbstractProvider
         ];
 
         $request = $this->createRequest(self::METHOD_POST, self::requireUrl($this->introspectUrl, 'introspectUrl'), null, [
-            'body' => $this->buildQueryString($params)
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => $this->buildQueryString($params),
         ]);
 
         $result = $this->getParsedResponse($request);
@@ -338,7 +339,8 @@ class XAuthConnect extends AbstractProvider
         ];
 
         $request = $this->createRequest(self::METHOD_POST, self::requireUrl($this->revokeUrl, 'revokeUrl'), null, [
-            'body' => $this->buildQueryString($params)
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => $this->buildQueryString($params),
         ]);
 
         $this->getParsedResponse($request);
