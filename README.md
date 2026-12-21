@@ -7,7 +7,7 @@
 [![Test Coverage](https://img.shields.io/codecov/c/github/xauth-ecosystem/oauth2-xauthconnect?label=Test%20Coverage&logo=codecov)](https://app.codecov.io/gh/xauth-ecosystem/oauth2-xauthconnect)
 [![Static Analysis](https://img.shields.io/github/actions/workflow/status/xauth-ecosystem/oauth2-xauthconnect/phpstan.yml?label=PHPStan&logo=github)](https://github.com/xauth-ecosystem/oauth2-xauthconnect/actions/workflows/phpstan.yml)
 
-This package provides an OAuth 2.0 client provider for integrating with an XAuthConnect authorization server. It is built to work with the popular [`league/oauth2-client`](https://github.com/thephpleague/oauth2-client) package.
+This package provides an OAuth 2.0 / OpenID Connect client provider for integrating with [`xauthd`](https://github.com/xauth-ecosystem/xauthd) (formerly XAuthConnect). It is built to work with the popular [`league/oauth2-client`](https://github.com/thephpleague/oauth2-client) package.
 
 This provider allows you to easily implement the "Login with XAuthConnect" functionality in any PHP application that uses `league/oauth2-client`.
 
@@ -15,12 +15,14 @@ This provider allows you to easily implement the "Login with XAuthConnect" funct
 
 - **OIDC Discovery:** Automatically configure endpoints from a single `issuer` URL.
 - Implements the standard **Authorization Code Grant** flow.
-- Supports **PKCE** (Proof Key for Code Exchange) for enhanced security.
-- Provides helper methods for XAuthConnect-specific features:
+- Supports **PKCE** (Proof Key for Code Exchange) and automatic **OIDC `nonce`** generation for `openid` requests.
+- Validates `id_token` signatures (RS256 via JWKS), `iss`, `aud`, and `nonce` claims automatically.
+- Uses standard OIDC default scopes (`openid`, `profile`) and supports dynamic custom scopes (e.g. `economy:balance`).
+- Provides helper methods for token management:
   - **Token Introspection** (`introspectToken`)
   - **Token Revocation** (`revokeToken`)
 - Fully compliant with the `league/oauth2-client` `AbstractProvider`.
-- Exposes user data (`ID`, `Nickname`) through a `ResourceOwner` object.
+- Exposes user data (`getId()`, `getNickname()`, `getScope()`) through a `ResourceOwner` object.
 
 ## Installation
 
@@ -78,7 +80,7 @@ $provider = new ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider\XAuthConnect(
     'clientId'     => 'your-client-id',
     'clientSecret' => 'your-client-secret',
     'redirectUri'  => 'https://your-redirect-uri.com',
-    'issuer'       => 'https://xauth-server.com' // Base URL of your XAuthConnect server
+    'issuer'       => 'https://auth.example.com' // Public web.issuer_url of your xauthd server
 ]);
 ```
 
@@ -93,6 +95,7 @@ The following options are available for manual configuration:
 - `resourceOwnerDetailsUrl`
 - `introspectUrl`
 - `revokeUrl`
+- `jwksUrl`
 
 For example, if the discovery document provides a wrong `token_endpoint`, you can override it:
 
@@ -101,10 +104,10 @@ $provider = new ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider\XAuthConnect(
     'clientId'                => 'your-client-id',
     'clientSecret'            => 'your-client-secret',
     'redirectUri'             => 'https://your-redirect-uri.com',
-    'issuer'                  => 'https://xauth-server.com', // Still recommended
+    'issuer'                  => 'https://auth.example.com', // Still recommended
 
     // Manually override the token endpoint
-    'baseAccessTokenUrl'      => 'httpa://new-token-url.com/token',
+    'baseAccessTokenUrl'      => 'https://new-token-url.com/token',
 ]);
 ```
 
@@ -116,10 +119,14 @@ Redirect the user to the XAuthConnect server to authorize your application.
 // If we don't have an authorization code then get one
 if (!isset($_GET['code'])) {
 
-    // Fetch the authorization URL from the provider; this returns the
-    // urlAuthorize URL and generates and stores the state value in the session.
-    $authorizationUrl = $provider->getAuthorizationUrl();
+    // Fetch the authorization URL from the provider; this generates state,
+    // PKCE code verifier, and an OIDC nonce (when requesting the 'openid' scope).
+    $authorizationUrl = $provider->getAuthorizationUrl([
+        'scope' => ['openid', 'profile', 'economy:balance'],
+    ]);
     $_SESSION['oauth2state'] = $provider->getState();
+    $_SESSION['oauth2pkceCode'] = $provider->getPkceCode();
+    $_SESSION['oauth2nonce'] = $provider->getNonce();
 
     header('Location: ' . $authorizationUrl);
     exit;
@@ -141,7 +148,13 @@ After the user authorizes, they will be redirected back to your `redirectUri` wi
 
 ```php
 try {
-    // Try to get an access token using the authorization code grant.
+    // Restore the PKCE code verifier generated before redirecting.
+    if (isset($_SESSION['oauth2pkceCode'])) {
+        $provider->setPkceCode($_SESSION['oauth2pkceCode']);
+        unset($_SESSION['oauth2pkceCode']);
+    }
+
+    // Exchanges the code for tokens and validates the ID token (JWKS, iss, aud, nonce).
     $accessToken = $provider->getAccessToken('authorization_code', [
         'code' => $_GET['code']
     ]);
@@ -168,7 +181,8 @@ try {
     $user = $provider->getResourceOwner($accessToken);
 
     printf('Hello, %s!', $user->getNickname());
-    echo 'Your UUID is: ' . $user->getId();
+    echo 'Your user ID is: ' . $user->getId();
+    echo 'Balance: ' . $user->getScope('economy:balance');
 
     // Get all user data as an array.
     var_dump($user->toArray());
