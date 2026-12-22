@@ -1,6 +1,6 @@
 <?php
 
-namespace ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider;
+namespace Newlandpe\XAuthConnect\OAuth2\Client\Provider;
 
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;

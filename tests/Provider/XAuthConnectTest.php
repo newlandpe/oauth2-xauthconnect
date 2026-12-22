@@ -1,8 +1,8 @@
 <?php
 
-namespace ChernegaSergiy\XAuthConnect\OAuth2\Client\Tests\Provider;
+namespace Newlandpe\XAuthConnect\OAuth2\Client\Tests\Provider;
 
-use ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider\XAuthConnect;
+use Newlandpe\XAuthConnect\OAuth2\Client\Provider\XAuthConnect;
 use Firebase\JWT\JWT;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Handler\MockHandler;

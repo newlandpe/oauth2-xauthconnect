@@ -1,5 +1,5 @@
 {
-    "name": "xauth/oauth2-xauthconnect",
+    "name": "newlandpe/oauth2-xauthconnect",
     "description": "XAuthConnect provider for The PHP League OAuth2-Client.",
     "license": "LicenseRef-CSSM-Unlimited-2.0",
     "authors": [
@@ -22,12 +22,12 @@
     },
     "autoload": {
         "psr-4": {
-            "ChernegaSergiy\\XAuthConnect\\OAuth2\\Client\\": "src/"
+            "Newlandpe\\XAuthConnect\\OAuth2\\Client\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "ChernegaSergiy\\XAuthConnect\\OAuth2\\Client\\Tests\\": "tests/"
+            "Newlandpe\\XAuthConnect\\OAuth2\\Client\\Tests\\": "tests/"
         }
     },
     "scripts": {
