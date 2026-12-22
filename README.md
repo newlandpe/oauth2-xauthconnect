@@ -1,13 +1,13 @@
 # XAuthConnect Provider for The PHP League OAuth 2.0 Client
 
-[![Latest Stable Version](https://img.shields.io/packagist/v/xauth/oauth2-xauthconnect.svg?label=Packagist&logo=packagist)](https://packagist.org/packages/xauth/oauth2-xauthconnect)
-[![Total Downloads](https://img.shields.io/packagist/dt/xauth/oauth2-xauthconnect.svg?label=Downloads&logo=packagist)](https://packagist.org/packages/xauth/oauth2-xauthconnect)
-[![License](https://img.shields.io/packagist/l/xauth/oauth2-xauthconnect.svg?label=Licence&logo=open-source-initiative)](https://packagist.org/packages/xauth/oauth2-xauthconnect)
-[![Tests](https://img.shields.io/github/actions/workflow/status/xauth-ecosystem/oauth2-xauthconnect/phpunit.yml?label=Tests&logo=github)](https://github.com/xauth-ecosystem/oauth2-xauthconnect/actions/workflows/phpunit.yml)
-[![Test Coverage](https://img.shields.io/codecov/c/github/xauth-ecosystem/oauth2-xauthconnect?label=Test%20Coverage&logo=codecov)](https://app.codecov.io/gh/xauth-ecosystem/oauth2-xauthconnect)
-[![Static Analysis](https://img.shields.io/github/actions/workflow/status/xauth-ecosystem/oauth2-xauthconnect/phpstan.yml?label=PHPStan&logo=github)](https://github.com/xauth-ecosystem/oauth2-xauthconnect/actions/workflows/phpstan.yml)
+[![Latest Stable Version](https://img.shields.io/packagist/v/newlandpe/oauth2-xauthconnect.svg?label=Packagist&logo=packagist)](https://packagist.org/packages/newlandpe/oauth2-xauthconnect)
+[![Total Downloads](https://img.shields.io/packagist/dt/newlandpe/oauth2-xauthconnect.svg?label=Downloads&logo=packagist)](https://packagist.org/packages/newlandpe/oauth2-xauthconnect)
+[![License](https://img.shields.io/packagist/l/newlandpe/oauth2-xauthconnect.svg?label=Licence&logo=open-source-initiative)](https://packagist.org/packages/newlandpe/oauth2-xauthconnect)
+[![Tests](https://img.shields.io/github/actions/workflow/status/newlandpe/oauth2-xauthconnect/phpunit.yml?label=Tests&logo=github)](https://github.com/newlandpe/oauth2-xauthconnect/actions/workflows/phpunit.yml)
+[![Test Coverage](https://img.shields.io/codecov/c/github/newlandpe/oauth2-xauthconnect?label=Test%20Coverage&logo=codecov)](https://app.codecov.io/gh/newlandpe/oauth2-xauthconnect)
+[![Static Analysis](https://img.shields.io/github/actions/workflow/status/newlandpe/oauth2-xauthconnect/phpstan.yml?label=PHPStan&logo=github)](https://github.com/newlandpe/oauth2-xauthconnect/actions/workflows/phpstan.yml)
 
-This package provides an OAuth 2.0 / OpenID Connect client provider for integrating with [`xauthd`](https://github.com/xauth-ecosystem/xauthd) (formerly XAuthConnect). It is built to work with the popular [`league/oauth2-client`](https://github.com/thephpleague/oauth2-client) package.
+This package provides an OAuth 2.0 / OpenID Connect client provider for integrating with [`xauthd`](https://github.com/newlandpe/xauthd) (formerly XAuthConnect). It is built to work with the popular [`league/oauth2-client`](https://github.com/thephpleague/oauth2-client) package.
 
 This provider allows you to easily implement the "Login with XAuthConnect" functionality in any PHP application that uses `league/oauth2-client`.
 
@@ -29,7 +29,7 @@ This provider allows you to easily implement the "Login with XAuthConnect" funct
 Install the package via Composer:
 
 ```bash
-composer require xauth/oauth2-xauthconnect
+composer require newlandpe/oauth2-xauthconnect
 ```
 
 This package now requires `guzzlehttp/guzzle` v8.2 or greater.
@@ -44,7 +44,7 @@ If you're developing this library locally or need to use it as a path repository
 ```json
 {
     "require": {
-        "xauth/oauth2-xauthconnect": "@dev"
+        "newlandpe/oauth2-xauthconnect": "@dev"
     },
     "repositories": [
         {
@@ -76,7 +76,7 @@ Provide the `issuer` URL of your XAuthConnect server. The provider will automati
 ```php
 require_once 'vendor/autoload.php';
 
-$provider = new ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider\XAuthConnect([
+$provider = new Newlandpe\XAuthConnect\OAuth2\Client\Provider\XAuthConnect([
     'clientId'     => 'your-client-id',
     'clientSecret' => 'your-client-secret',
     'redirectUri'  => 'https://your-redirect-uri.com',
@@ -100,7 +100,7 @@ The following options are available for manual configuration:
 For example, if the discovery document provides a wrong `token_endpoint`, you can override it:
 
 ```php
-$provider = new ChernegaSergiy\XAuthConnect\OAuth2\Client\Provider\XAuthConnect([
+$provider = new Newlandpe\XAuthConnect\OAuth2\Client\Provider\XAuthConnect([
     'clientId'                => 'your-client-id',
     'clientSecret'            => 'your-client-secret',
     'redirectUri'             => 'https://your-redirect-uri.com',
